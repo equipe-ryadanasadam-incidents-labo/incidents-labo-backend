@@ -51,9 +51,7 @@ L'API démarre sur `http://localhost:8080`. La documentation interactive Swagger
 
 ## État du build
 
-<!-- Remplacez OWNER/REPO par l'organisation et le dépôt réels de votre équipe -->
-![Backend CI](https://github.com/OWNER/REPO/actions/workflows/backend-ci.yml/badge.svg)
-
+![Build](https://github.com/equipe-ryadanasadam-incidents-labo/incidents-labo-backend/actions/workflows/ci.yml/badge.svg)
 ## Modèle de données
 
 Voir `ENONCE_PROJET.md` à la racine du projet pour le détail du modèle `Local` / `Poste` / `Incident`
