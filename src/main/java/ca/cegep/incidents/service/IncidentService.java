@@ -49,6 +49,7 @@ public class IncidentService {
 
     public Incident modifier(Long id, String description, Priorite priorite, Long posteId, String technicienAssigne) {
         Incident incident = trouver(id);
+        verifierNonFerme(incident);
         if (description == null || description.isBlank()) {
             throw new IllegalArgumentException("La description est obligatoire");
         }
@@ -70,11 +71,16 @@ public class IncidentService {
         repository.deleteById(id);
     }
 
-    // NOTE (bogue connu, à corriger) : aucune vérification n'empêche de changer le
-    // statut d'un
-    // incident déjà FERME. Un incident fermé devrait rester immuable.
     public Incident changerStatut(Long id, Statut nouveauStatut) {
         Incident incident = trouver(id);
+        verifierNonFerme(incident);
+        if (nouveauStatut == null) {
+            throw new IllegalArgumentException("Le statut est obligatoire");
+        }
+        if (!incident.getStatut().peutPasserA(nouveauStatut)) {
+            throw new IllegalStateException("Transition de statut invalide : "
+                    + incident.getStatut() + " vers " + nouveauStatut);
+        }
         incident.setStatut(nouveauStatut);
         return repository.save(incident);
     }
@@ -89,7 +95,7 @@ public class IncidentService {
      */
     public Incident assignerTechnicien(Long id, String technicien) {
         Incident incident = trouver(id);
-
+        verifierNonFerme(incident);
         if (technicien == null || technicien.isBlank()) {
             throw new IllegalArgumentException("Le nom du technicien est obligatoire");
         }
@@ -134,7 +140,7 @@ public class IncidentService {
      * (voir aussi le smell Primitive Obsession documenté sur
      * {@link ca.cegep.incidents.model.Incident}).
      */
-        public int calculerDelaiCibleHeures(Priorite priorite, int heuresEcoulees) {
+    public int calculerDelaiCibleHeures(Priorite priorite, int heuresEcoulees) {
         int delai = 0;
         if (heuresEcoulees > 0) {
             if (priorite == Priorite.HAUTE) {
@@ -155,5 +161,11 @@ public class IncidentService {
             }
         }
         return delai;
+    }
+
+    private void verifierNonFerme(Incident incident) {
+        if (incident.getStatut() == Statut.FERME) {
+            throw new IllegalStateException("Un incident fermé ne peut plus être modifié");
+        }
     }
 }

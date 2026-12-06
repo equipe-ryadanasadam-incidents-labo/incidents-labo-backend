@@ -4,7 +4,6 @@ import ca.cegep.incidents.model.Incident;
 import ca.cegep.incidents.model.Priorite;
 import ca.cegep.incidents.model.Statut;
 import ca.cegep.incidents.repository.IncidentRepository;
-import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
@@ -61,11 +60,12 @@ class IncidentServiceTest {
     }
 
     @Test
-    @Disabled("À implémenter : changerStatut sur un incident déjà FERME doit lever une exception (bogue à corriger avant ce test)")
     void changerStatut_incidentDejaFerme_lanceIllegalStateException() {
-        // Arrange : mock repository.findById(...) retournant un incident avec statut FERME
-        // Act + Assert : assertThrows(IllegalStateException.class, () -> ...)
-        // Vérifiez aussi que repository.save(...) n'est jamais appelé (verify(repository, never())...)
+        when(repository.findById(1L)).thenReturn(Optional.of(incidentAvecStatut(Statut.FERME)));
+
+        assertThrows(IllegalStateException.class, () -> service.changerStatut(1L, Statut.OUVERT));
+
+        verify(repository, never()).save(any());
     }
 
     @Test
@@ -107,16 +107,52 @@ class IncidentServiceTest {
     }
 
     @Test
-    void changerStatut_incidentOuvert_passeAuNouveauStatut() {
+    void changerStatut_transitionPermise_passeAuStatutSuivant() {
         when(repository.findById(1L)).thenReturn(Optional.of(incidentAvecStatut(Statut.OUVERT)));
         when(repository.save(any(Incident.class))).thenAnswer(invocation -> invocation.getArgument(0));
 
-        Incident resultat = service.changerStatut(1L, Statut.EN_COURS);
+        Incident resultat = service.changerStatut(1L, Statut.ASSIGNE);
 
-        assertEquals(Statut.EN_COURS, resultat.getStatut());
+        assertEquals(Statut.ASSIGNE, resultat.getStatut());
     }
 
     @Test
+    void changerStatut_transitionSautee_lanceIllegalStateException() {
+        when(repository.findById(1L)).thenReturn(Optional.of(incidentAvecStatut(Statut.OUVERT)));
+
+        assertThrows(IllegalStateException.class, () -> service.changerStatut(1L, Statut.RESOLU));
+
+        verify(repository, never()).save(any());
+    }
+
+    @Test
+    void changerStatut_statutNul_lanceIllegalArgumentException() {
+        when(repository.findById(1L)).thenReturn(Optional.of(incidentAvecStatut(Statut.OUVERT)));
+
+        assertThrows(IllegalArgumentException.class, () -> service.changerStatut(1L, null));
+
+        verify(repository, never()).save(any());
+    }
+
+    @Test
+    void modifier_incidentFerme_lanceIllegalStateException() {
+        when(repository.findById(1L)).thenReturn(Optional.of(incidentAvecStatut(Statut.FERME)));
+
+        assertThrows(IllegalStateException.class,
+                () -> service.modifier(1L, "Écran", Priorite.BASSE, 3L, null));
+
+        verify(repository, never()).save(any());
+    }
+
+    @Test
+    void assignerTechnicien_incidentFerme_lanceIllegalStateException() {
+        when(repository.findById(1L)).thenReturn(Optional.of(incidentAvecStatut(Statut.FERME)));
+
+        assertThrows(IllegalStateException.class, () -> service.assignerTechnicien(1L, "Marie"));
+
+        verify(repository, never()).save(any());
+    }
+        @Test
     void assignerTechnicien_incidentOuvert_passeAAssigneEtFormateLeNom() {
         when(repository.findById(1L)).thenReturn(Optional.of(incidentAvecStatut(Statut.OUVERT)));
         when(repository.save(any(Incident.class))).thenAnswer(invocation -> invocation.getArgument(0));
