@@ -1,6 +1,7 @@
 package ca.cegep.incidents.controller;
 
 import ca.cegep.incidents.model.Poste;
+import ca.cegep.incidents.model.EtatPoste;
 import ca.cegep.incidents.service.PosteService;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.*;
@@ -36,14 +37,14 @@ public class PosteController {
     @ResponseStatus(HttpStatus.CREATED)
     public Poste creer(@RequestBody Map<String, Object> corps) {
         String numero = (String) corps.get("numero");
-        String etat = (String) corps.getOrDefault("etat", "FONCTIONNEL");
+        EtatPoste etat = corps.get("etat") == null ? EtatPoste.FONCTIONNEL : EtatPoste.valueOf((String) corps.get("etat"));
         Long localId = Long.valueOf(corps.get("localId").toString());
         return service.creer(numero, etat, localId);
     }
 
     @PatchMapping("/{id}/etat")
     public Poste changerEtat(@PathVariable Long id, @RequestBody Map<String, String> corps) {
-        return service.changerEtat(id, corps.get("etat"));
+        return service.changerEtat(id, EtatPoste.valueOf(corps.get("etat")));
     }
 
     @DeleteMapping("/{id}")

@@ -1,6 +1,8 @@
 package ca.cegep.incidents.repository;
 
 import ca.cegep.incidents.model.Incident;
+import ca.cegep.incidents.model.Priorite;
+import ca.cegep.incidents.model.Statut;
 import org.junit.jupiter.api.Test;
 
 import java.time.LocalDateTime;
@@ -22,7 +24,7 @@ class IncidentRepositoryTest {
 
     @Test
     void save_assigneUnIdQuandAbsent() {
-        Incident incident = new Incident(null, "Test", "BASSE", "OUVERT", 1L, LocalDateTime.now(), null);
+        Incident incident = new Incident(null, "Test",Priorite.BASSE, Statut.OUVERT, 1L, LocalDateTime.now(), null);
 
         Incident sauvegarde = repository.save(incident);
 
@@ -39,7 +41,7 @@ class IncidentRepositoryTest {
     @Test
     void deleteById_retireLIncidentDeLaListe() {
         Incident incident = repository.save(
-                new Incident(null, "À supprimer", "BASSE", "OUVERT", 1L, LocalDateTime.now(), null));
+                new Incident(null, "À supprimer", Priorite.BASSE, Statut.OUVERT, 1L, LocalDateTime.now(), null));
 
         repository.deleteById(incident.getId());
 

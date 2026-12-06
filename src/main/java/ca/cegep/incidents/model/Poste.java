@@ -1,17 +1,16 @@
 package ca.cegep.incidents.model;
 
-/** MODÈLE : un poste informatique (ordinateur) situé dans un {@link Local}. */
 public class Poste {
 
     private Long id;
     private String numero;
-    private String etat; // FONCTIONNEL ou HORS_SERVICE
+    private EtatPoste etat;
     private Long localId;
 
     public Poste() {
     }
 
-    public Poste(Long id, String numero, String etat, Long localId) {
+    public Poste(Long id, String numero, EtatPoste etat, Long localId) {
         this.id = id;
         this.numero = numero;
         this.etat = etat;
@@ -34,11 +33,11 @@ public class Poste {
         this.numero = numero;
     }
 
-    public String getEtat() {
+    public EtatPoste getEtat() {
         return etat;
     }
 
-    public void setEtat(String etat) {
+    public void setEtat(EtatPoste etat) {
         this.etat = etat;
     }
 
