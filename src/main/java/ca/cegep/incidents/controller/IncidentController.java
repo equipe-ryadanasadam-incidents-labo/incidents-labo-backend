@@ -1,6 +1,8 @@
 package ca.cegep.incidents.controller;
 
 import ca.cegep.incidents.model.Incident;
+import ca.cegep.incidents.model.Priorite;
+import ca.cegep.incidents.model.Statut;
 import ca.cegep.incidents.service.IncidentService;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.*;
@@ -33,7 +35,7 @@ public class IncidentController {
     @ResponseStatus(HttpStatus.CREATED)
     public Incident creer(@RequestBody Map<String, Object> corps) {
         String description = (String) corps.get("description");
-        String priorite = (String) corps.get("priorite");
+        Priorite priorite = corps.get("priorite") == null ? null : Priorite.valueOf((String) corps.get("priorite"));
         Long posteId = Long.valueOf(corps.get("posteId").toString());
         String technicienAssigne = (String) corps.get("technicienAssigne");
         return service.creer(description, priorite, posteId, technicienAssigne);
@@ -42,7 +44,7 @@ public class IncidentController {
     @PutMapping("/{id}")
     public Incident modifier(@PathVariable Long id, @RequestBody Map<String, Object> corps) {
         String description = (String) corps.get("description");
-        String priorite = (String) corps.get("priorite");
+        Priorite priorite = corps.get("priorite") == null ? null : Priorite.valueOf((String) corps.get("priorite"));
         Long posteId = Long.valueOf(corps.get("posteId").toString());
         String technicienAssigne = (String) corps.get("technicienAssigne");
         return service.modifier(id, description, priorite, posteId, technicienAssigne);
@@ -50,7 +52,7 @@ public class IncidentController {
 
     @PatchMapping("/{id}/statut")
     public Incident changerStatut(@PathVariable Long id, @RequestBody Map<String, String> corps) {
-        return service.changerStatut(id, corps.get("statut"));
+        return service.changerStatut(id, Statut.valueOf(corps.get("statut")));
     }
 
     @PatchMapping("/{id}/assigner")
