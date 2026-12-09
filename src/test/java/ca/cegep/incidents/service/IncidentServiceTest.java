@@ -3,15 +3,20 @@ package ca.cegep.incidents.service;
 import ca.cegep.incidents.model.Incident;
 import ca.cegep.incidents.model.Priorite;
 import ca.cegep.incidents.model.Statut;
+import ca.cegep.incidents.model.ChangementStatut;
 import ca.cegep.incidents.repository.IncidentRepository;
+import ca.cegep.incidents.repository.HistoriqueStatutRepository;
+import ca.cegep.incidents.exception.RessourceIntrouvableException;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.mockito.ArgumentCaptor;
 
 import java.time.LocalDateTime;
 import java.util.Optional;
+import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
@@ -26,6 +31,9 @@ class IncidentServiceTest {
     @Mock
     private IncidentRepository repository;
 
+    @Mock
+    private HistoriqueStatutRepository historiqueRepository;
+
     @InjectMocks
     private IncidentService service;
 
@@ -35,7 +43,7 @@ class IncidentServiceTest {
 
     @Test
     void calculerDelaiCibleHeures_prioriteHaute_estPlafonneA4Heures() {
-        IncidentService serviceSansMock = new IncidentService(null);
+        IncidentService serviceSansMock = new IncidentService(null, null);
 
         int delai = serviceSansMock.calculerDelaiCibleHeures(Priorite.HAUTE, 10);
 
@@ -152,7 +160,8 @@ class IncidentServiceTest {
 
         verify(repository, never()).save(any());
     }
-        @Test
+
+    @Test
     void assignerTechnicien_incidentOuvert_passeAAssigneEtFormateLeNom() {
         when(repository.findById(1L)).thenReturn(Optional.of(incidentAvecStatut(Statut.OUVERT)));
         when(repository.save(any(Incident.class))).thenAnswer(invocation -> invocation.getArgument(0));
@@ -194,5 +203,59 @@ class IncidentServiceTest {
         assertThrows(IllegalArgumentException.class, () -> service.assignerTechnicien(1L, " "));
 
         verify(repository, never()).save(any());
+    }
+
+    @Test
+    void creer_enregistreLeStatutInitialDansLHistorique() {
+        when(repository.save(any(Incident.class))).thenAnswer(invocation -> invocation.getArgument(0));
+        ArgumentCaptor<ChangementStatut> captor = ArgumentCaptor.forClass(ChangementStatut.class);
+
+        service.creer("Clavier brisé", Priorite.MOYENNE, 2L, null);
+
+        verify(historiqueRepository).enregistrer(captor.capture());
+        assertEquals(null, captor.getValue().ancienStatut());
+        assertEquals(Statut.OUVERT, captor.getValue().nouveauStatut());
+    }
+
+    @Test
+    void changerStatut_enregistreLaTransitionDansLHistorique() {
+        when(repository.findById(1L)).thenReturn(Optional.of(incidentAvecStatut(Statut.OUVERT)));
+        when(repository.save(any(Incident.class))).thenAnswer(invocation -> invocation.getArgument(0));
+        ArgumentCaptor<ChangementStatut> captor = ArgumentCaptor.forClass(ChangementStatut.class);
+
+        service.changerStatut(1L, Statut.ASSIGNE);
+
+        verify(historiqueRepository).enregistrer(captor.capture());
+        assertEquals(1L, captor.getValue().incidentId());
+        assertEquals(Statut.OUVERT, captor.getValue().ancienStatut());
+        assertEquals(Statut.ASSIGNE, captor.getValue().nouveauStatut());
+    }
+
+    @Test
+    void assignerTechnicien_statutInchange_nEnregistreRienDansLHistorique() {
+        when(repository.findById(1L)).thenReturn(Optional.of(incidentAvecStatut(Statut.ASSIGNE)));
+        when(repository.save(any(Incident.class))).thenAnswer(invocation -> invocation.getArgument(0));
+
+        service.assignerTechnicien(1L, "Marie");
+
+        verify(historiqueRepository, never()).enregistrer(any());
+    }
+
+    @Test
+    void historique_incidentExistant_retourneLesChangements() {
+        ChangementStatut changement = new ChangementStatut(1L, Statut.OUVERT, Statut.ASSIGNE, LocalDateTime.now());
+        when(repository.findById(1L)).thenReturn(Optional.of(incidentAvecStatut(Statut.ASSIGNE)));
+        when(historiqueRepository.findByIncidentId(1L)).thenReturn(List.of(changement));
+
+        List<ChangementStatut> resultat = service.historique(1L);
+
+        assertEquals(List.of(changement), resultat);
+    }
+
+    @Test
+    void historique_incidentInexistant_lanceRessourceIntrouvableException() {
+        when(repository.findById(99L)).thenReturn(Optional.empty());
+
+        assertThrows(RessourceIntrouvableException.class, () -> service.historique(99L));
     }
 }

@@ -4,6 +4,8 @@ import ca.cegep.incidents.exception.RessourceIntrouvableException;
 import ca.cegep.incidents.model.Incident;
 import ca.cegep.incidents.model.Priorite;
 import ca.cegep.incidents.model.Statut;
+import ca.cegep.incidents.model.ChangementStatut;
+import ca.cegep.incidents.repository.HistoriqueStatutRepository;
 import ca.cegep.incidents.repository.IncidentRepository;
 import org.springframework.stereotype.Service;
 
@@ -15,9 +17,11 @@ import java.util.List;
 public class IncidentService {
 
     private final IncidentRepository repository;
+    private final HistoriqueStatutRepository historiqueRepository;
 
-    public IncidentService(IncidentRepository repository) {
+    public IncidentService(IncidentRepository repository, HistoriqueStatutRepository historiqueRepository) {
         this.repository = repository;
+        this.historiqueRepository = historiqueRepository;
     }
 
     public List<Incident> lister() {
@@ -44,7 +48,9 @@ public class IncidentService {
         }
         Incident incident = new Incident(null, description, priorite, Statut.OUVERT, posteId,
                 LocalDateTime.now(), technicienAssigne);
-        return repository.save(incident);
+        Incident sauvegarde = repository.save(incident);
+        enregistrerChangement(sauvegarde.getId(), null, Statut.OUVERT);
+        return sauvegarde;
     }
 
     public Incident modifier(Long id, String description, Priorite priorite, Long posteId, String technicienAssigne) {
@@ -81,8 +87,11 @@ public class IncidentService {
             throw new IllegalStateException("Transition de statut invalide : "
                     + incident.getStatut() + " vers " + nouveauStatut);
         }
+        Statut ancienStatut = incident.getStatut();
         incident.setStatut(nouveauStatut);
-        return repository.save(incident);
+        Incident sauvegarde = repository.save(incident);
+        enregistrerChangement(sauvegarde.getId(), ancienStatut, nouveauStatut);
+        return sauvegarde;
     }
 
     /**
@@ -96,6 +105,7 @@ public class IncidentService {
     public Incident assignerTechnicien(Long id, String technicien) {
         Incident incident = trouver(id);
         verifierNonFerme(incident);
+        Statut ancienStatut = incident.getStatut();
         if (technicien == null || technicien.isBlank()) {
             throw new IllegalArgumentException("Le nom du technicien est obligatoire");
         }
@@ -126,7 +136,9 @@ public class IncidentService {
         System.out.println("Technicien " + incident.getTechnicienAssigne()
                 + " assigné à l'incident #" + incident.getId());
 
-        return repository.save(incident);
+        Incident sauvegarde = repository.save(incident);
+        enregistrerChangement(sauvegarde.getId(), ancienStatut, sauvegarde.getStatut());
+        return sauvegarde;
     }
 
     /**
@@ -161,6 +173,18 @@ public class IncidentService {
             }
         }
         return delai;
+    }
+
+    public List<ChangementStatut> historique(Long id) {
+        trouver(id);
+        return historiqueRepository.findByIncidentId(id);
+    }
+
+    private void enregistrerChangement(Long incidentId, Statut ancienStatut, Statut nouveauStatut) {
+        if (ancienStatut != nouveauStatut) {
+            historiqueRepository.enregistrer(
+                    new ChangementStatut(incidentId, ancienStatut, nouveauStatut, LocalDateTime.now()));
+        }
     }
 
     private void verifierNonFerme(Incident incident) {
