@@ -1,6 +1,7 @@
 package ca.cegep.incidents.controller;
 
 import ca.cegep.incidents.exception.GestionnaireErreurs;
+import ca.cegep.incidents.exception.RessourceIntrouvableException;
 import ca.cegep.incidents.model.Incident;
 import ca.cegep.incidents.model.Priorite;
 import ca.cegep.incidents.model.Statut;
@@ -76,6 +77,18 @@ class IncidentControllerTest {
                 .andExpect(status().isBadRequest());
 
         verify(service, never()).creer(any(), any(), any(), any());
+    }
+
+    @Test
+    void creer_posteInexistant_retourne404() throws Exception {
+        when(service.creer("Écran noir", Priorite.HAUTE, 999L, null))
+                .thenThrow(new RessourceIntrouvableException("Poste", 999L));
+
+        mockMvc.perform(post("/api/incidents")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"description\":\"Écran noir\",\"priorite\":\"HAUTE\",\"posteId\":999}"))
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.erreur").exists());
     }
 
     @Test
