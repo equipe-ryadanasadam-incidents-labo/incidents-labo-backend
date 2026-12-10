@@ -9,7 +9,7 @@ import org.springframework.stereotype.Service;
 
 import java.time.Duration;
 import java.util.List;
-import java.util.Map;
+import java.util.Objects;
 import java.util.OptionalDouble;
 import java.util.Set;
 import java.util.stream.Collectors;
@@ -35,12 +35,11 @@ public class StatistiqueLocalService {
         List<Incident> incidents = incidentsDesPostes(postes);
 
         long ouverts = incidents.stream().filter(i -> !estTermine(i)).count();
-        Map<Long, Long> nombreParPoste = compterParPoste(incidents);
-        List<Poste> postesSignales = postesLesPlusSignales(postes, nombreParPoste);
+        long maximum = postes.stream().mapToLong(p -> compterIncidents(p, incidents)).max().orElse(0);
+        List<Poste> postesSignales = postesAvecIncidents(postes, incidents, maximum);
 
         String noms = postesSignales.isEmpty() ? null
                 : postesSignales.stream().map(Poste::getNumero).collect(Collectors.joining(", "));
-        long signalements = postesSignales.isEmpty() ? 0 : nombreParPoste.getOrDefault(postesSignales.get(0).getId(), 0L);
 
         return new StatistiquesLocal(
                 local.getId(),
@@ -49,7 +48,7 @@ public class StatistiqueLocalService {
                 ouverts,
                 tempsMoyenResolutionHeures(incidents),
                 noms,
-                signalements);
+                maximum);
     }
 
     private List<Incident> incidentsDesPostes(List<Poste> postes) {
@@ -71,24 +70,25 @@ public class StatistiqueLocalService {
                 .filter(i -> i.getDateResolution() != null)
                 .mapToDouble(i -> Duration.between(i.getDateSignalement(), i.getDateResolution()).toMinutes() / 60.0)
                 .average();
-        return moyenne.isPresent() ? Math.round(moyenne.getAsDouble() * 10) / 10.0 : null;
+        if (moyenne.isEmpty()) {
+            return null;
+        }
+        return Math.round(moyenne.getAsDouble() * 10) / 10.0;
     }
 
-    // Nombre d'incidents par poste : { idDuPoste -> nombre }.
-    private Map<Long, Long> compterParPoste(List<Incident> incidents) {
-        return incidents.stream()
-                .collect(Collectors.groupingBy(Incident::getPosteId, Collectors.counting()));
+    // Nombre d'incidents signalés sur un poste.
+    private long compterIncidents(Poste poste, List<Incident> incidents) {
+        return incidents.stream().filter(i -> Objects.equals(i.getPosteId(), poste.getId())).count();
     }
 
-    // Tous les postes qui ont le maximum d'incidents (plusieurs en cas d'égalité).
+    // Tous les postes qui ont exactement 'maximum' incidents (plusieurs en cas d'égalité).
     // Retourne une liste vide s'il n'y a aucun incident.
-    private List<Poste> postesLesPlusSignales(List<Poste> postes, Map<Long, Long> nombreParPoste) {
-        long maximum = nombreParPoste.values().stream().max(Long::compare).orElse(0L);
+    private List<Poste> postesAvecIncidents(List<Poste> postes, List<Incident> incidents, long maximum) {
         if (maximum == 0) {
             return List.of();
         }
         return postes.stream()
-                .filter(p -> nombreParPoste.getOrDefault(p.getId(), 0L) == maximum)
+                .filter(p -> compterIncidents(p, incidents) == maximum)
                 .collect(Collectors.toList());
     }
 }
