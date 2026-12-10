@@ -1,12 +1,15 @@
 package ca.cegep.incidents.service;
 
+import ca.cegep.incidents.exception.RessourceIntrouvableException;
+import ca.cegep.incidents.model.EtatPoste;
 import ca.cegep.incidents.model.Incident;
+import ca.cegep.incidents.model.Poste;
 import ca.cegep.incidents.model.Priorite;
 import ca.cegep.incidents.model.Statut;
 import ca.cegep.incidents.model.ChangementStatut;
-import ca.cegep.incidents.repository.IncidentRepository;
 import ca.cegep.incidents.repository.HistoriqueStatutRepository;
-import ca.cegep.incidents.exception.RessourceIntrouvableException;
+import ca.cegep.incidents.repository.IncidentRepository;
+import ca.cegep.incidents.repository.PosteRepository;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
@@ -32,6 +35,9 @@ class IncidentServiceTest {
     private IncidentRepository repository;
 
     @Mock
+    private PosteRepository posteRepository;
+
+    @Mock
     private HistoriqueStatutRepository historiqueRepository;
 
     @InjectMocks
@@ -41,9 +47,13 @@ class IncidentServiceTest {
         return new Incident(1L, "Écran noir", Priorite.HAUTE, statut, 3L, LocalDateTime.now(), null);
     }
 
+    private Poste posteExistant(Long id) {
+        return new Poste(id, "Poste " + id, EtatPoste.FONCTIONNEL, 1L);
+    }
+
     @Test
     void calculerDelaiCibleHeures_prioriteHaute_estPlafonneA4Heures() {
-        IncidentService serviceSansMock = new IncidentService(null, null);
+        IncidentService serviceSansMock = new IncidentService(null, null, null);
 
         int delai = serviceSansMock.calculerDelaiCibleHeures(Priorite.HAUTE, 10);
 
@@ -78,13 +88,43 @@ class IncidentServiceTest {
 
     @Test
     void creer_incidentValide_estSauvegardeParLeRepository() {
+        when(posteRepository.findById(2L)).thenReturn(Optional.of(posteExistant(2L)));
         when(repository.save(any(Incident.class))).thenAnswer(invocation -> invocation.getArgument(0));
 
         Incident cree = service.creer("Clavier brisé", Priorite.MOYENNE, 2L, null);
 
+        verify(posteRepository).findById(2L);
         verify(repository).save(any(Incident.class));
         assertEquals(Priorite.MOYENNE, cree.getPriorite());
         assertEquals(Statut.OUVERT, cree.getStatut());
+    }
+
+    @Test
+    void creer_posteInexistant_lanceRessourceIntrouvableException() {
+        when(posteRepository.findById(999L)).thenReturn(Optional.empty());
+
+        assertThrows(RessourceIntrouvableException.class,
+                () -> service.creer("Clavier brisé", Priorite.MOYENNE, 999L, null));
+
+        verify(repository, never()).save(any());
+    }
+
+    @Test
+    void creer_descriptionVide_lanceIllegalArgumentException() {
+        assertThrows(IllegalArgumentException.class,
+                () -> service.creer("   ", Priorite.MOYENNE, 2L, null));
+
+        verify(posteRepository, never()).findById(any());
+        verify(repository, never()).save(any());
+    }
+
+    @Test
+    void creer_posteIdNul_lanceIllegalArgumentException() {
+        assertThrows(IllegalArgumentException.class,
+                () -> service.creer("Clavier brisé", Priorite.MOYENNE, null, null));
+
+        verify(posteRepository, never()).findById(any());
+        verify(repository, never()).save(any());
     }
 
     @Test
@@ -97,12 +137,25 @@ class IncidentServiceTest {
     @Test
     void modifier_incidentExistant_metAJourLaPriorite() {
         when(repository.findById(1L)).thenReturn(Optional.of(incidentAvecStatut(Statut.OUVERT)));
+        when(posteRepository.findById(3L)).thenReturn(Optional.of(posteExistant(3L)));
         when(repository.save(any(Incident.class))).thenAnswer(invocation -> invocation.getArgument(0));
 
         Incident modifie = service.modifier(1L, "Écran qui clignote", Priorite.BASSE, 3L, null);
 
+        verify(posteRepository).findById(3L);
         assertEquals(Priorite.BASSE, modifie.getPriorite());
         assertEquals("Écran qui clignote", modifie.getDescription());
+    }
+
+    @Test
+    void modifier_posteInexistant_lanceRessourceIntrouvableException() {
+        when(repository.findById(1L)).thenReturn(Optional.of(incidentAvecStatut(Statut.OUVERT)));
+        when(posteRepository.findById(999L)).thenReturn(Optional.empty());
+
+        assertThrows(RessourceIntrouvableException.class,
+                () -> service.modifier(1L, "Écran qui clignote", Priorite.BASSE, 999L, null));
+
+        verify(repository, never()).save(any());
     }
 
     @Test
@@ -207,6 +260,7 @@ class IncidentServiceTest {
 
     @Test
     void creer_enregistreLeStatutInitialDansLHistorique() {
+        when(posteRepository.findById(2L)).thenReturn(Optional.of(posteExistant(2L)));
         when(repository.save(any(Incident.class))).thenAnswer(invocation -> invocation.getArgument(0));
         ArgumentCaptor<ChangementStatut> captor = ArgumentCaptor.forClass(ChangementStatut.class);
 
