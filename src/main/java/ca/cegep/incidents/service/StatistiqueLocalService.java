@@ -13,6 +13,8 @@ import java.util.Objects;
 import java.util.OptionalDouble;
 import java.util.Set;
 import java.util.stream.Collectors;
+import java.time.ZoneId;
+import java.time.ZonedDateTime;
 
 /** Calcule les statistiques des incidents d'un local. */
 @Service
@@ -68,12 +70,19 @@ public class StatistiqueLocalService {
     private Double tempsMoyenResolutionHeures(List<Incident> incidents) {
         OptionalDouble moyenne = incidents.stream()
                 .filter(i -> i.getDateResolution() != null)
-                .mapToDouble(i -> Duration.between(i.getDateSignalement(), i.getDateResolution()).toMinutes() / 60.0)
+                .mapToDouble(this::heuresDeResolution)
                 .average();
         if (moyenne.isEmpty()) {
             return null;
         }
         return Math.round(moyenne.getAsDouble() * 10) / 10.0;
+    }
+
+    private double heuresDeResolution(Incident incident) {
+        ZoneId fuseau = ZoneId.systemDefault();
+        ZonedDateTime signale = incident.getDateSignalement().atZone(fuseau);
+        ZonedDateTime resolu = incident.getDateResolution().atZone(fuseau);
+        return Duration.between(signale, resolu).toMinutes() / 60.0;
     }
 
     // Nombre d'incidents signalés sur un poste.
