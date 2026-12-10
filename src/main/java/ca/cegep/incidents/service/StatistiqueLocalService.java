@@ -40,7 +40,7 @@ public class StatistiqueLocalService {
 
         String noms = postesSignales.isEmpty() ? null
                 : postesSignales.stream().map(Poste::getNumero).collect(Collectors.joining(", "));
-        long signalements = postesSignales.isEmpty() ? 0 : nombreParPoste.get(postesSignales.get(0).getId());
+        long signalements = postesSignales.isEmpty() ? 0 : nombreParPoste.getOrDefault(postesSignales.get(0).getId(), 0L);
 
         return new StatistiquesLocal(
                 local.getId(),
