@@ -82,6 +82,9 @@ public class IncidentService {
                     + incident.getStatut() + " vers " + nouveauStatut);
         }
         incident.setStatut(nouveauStatut);
+        if (nouveauStatut == Statut.RESOLU && incident.getDateResolution() == null) {
+            incident.setDateResolution(LocalDateTime.now());
+        }
         return repository.save(incident);
     }
 
