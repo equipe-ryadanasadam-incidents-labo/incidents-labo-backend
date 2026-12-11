@@ -1,0 +1,28 @@
+backend:
+  image:
+    repository: ghcr.io/equipe-ryadanasadam-incidents-labo/incidents-labo-backend
+    tag: v1.0.0
+  replicaCount: 2
+  service:
+    type: ClusterIP
+    port: 8080
+  config:
+    springAppName: "incidents-labo-api"
+    serverPort: "8080"
+    logLevel: "INFO"
+  secret:
+    # Valeur de démonstration (base64 de "incidents-labo") — surchargeable via --set
+    demoSecretBase64: "aW5jaWRlbnRzLWxhYm8="
+
+frontend:
+  image:
+    repository: ghcr.io/equipe-ryadanasadam-incidents-labo/incidents-labo-frontend
+    tag: v1.0.1
+  replicaCount: 2
+  service:
+    type: ClusterIP
+    port: 80
+
+ingress:
+  className: nginx
+  host: incidents-ryadanasadam.canadacentral.cloudapp.azure.com

@@ -1,0 +1,6 @@
+apiVersion: v2
+name: incidents-labo
+description: Chart Helm pour déployer incidents-labo (backend Spring Boot et frontend React PULSAR) sur AKS
+type: application
+version: 1.0.0
+appVersion: "1.0.0"
