@@ -3,6 +3,7 @@ package ca.cegep.incidents.controller;
 import ca.cegep.incidents.model.Incident;
 import ca.cegep.incidents.model.Priorite;
 import ca.cegep.incidents.model.Statut;
+import ca.cegep.incidents.model.ChangementStatut;
 import ca.cegep.incidents.service.IncidentService;
 import ca.cegep.incidents.service.IncidentRechercheService;
 
@@ -66,6 +67,11 @@ public class IncidentController {
     @PatchMapping("/{id}/statut")
     public Incident changerStatut(@PathVariable Long id, @RequestBody Map<String, String> corps) {
         return service.changerStatut(id, Statut.valueOf(corps.get("statut")));
+    }
+
+    @GetMapping("/{id}/historique")
+    public List<ChangementStatut> historique(@PathVariable Long id) {
+        return service.historique(id);
     }
 
     @PatchMapping("/{id}/assigner")
