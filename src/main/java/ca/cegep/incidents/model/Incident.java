@@ -10,6 +10,7 @@ public class Incident {
     private Statut statut;
     private Long posteId;
     private LocalDateTime dateSignalement;
+    private LocalDateTime dateResolution;
     private String technicienAssigne;
 
     public Incident() {
@@ -72,6 +73,14 @@ public class Incident {
 
     public void setDateSignalement(LocalDateTime dateSignalement) {
         this.dateSignalement = dateSignalement;
+    }
+
+    public LocalDateTime getDateResolution() {
+        return dateResolution;
+    }
+
+    public void setDateResolution(LocalDateTime dateResolution) {
+        this.dateResolution = dateResolution;
     }
 
     public String getTechnicienAssigne() {
