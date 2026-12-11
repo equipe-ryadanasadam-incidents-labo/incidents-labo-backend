@@ -3,6 +3,13 @@
 Toutes les modifications notables de `incidents-labo-backend` sont documentées dans ce fichier.
 Ce projet suit le format [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/) et le versionnage sémantique [SemVer](https://semver.org/).
 
+## [1.0.2] - 2026-12-11
+
+> **Justification SemVer (`1.0.2` — PATCH)** : correctif de construction Docker multi-architecture (`linux/amd64` + `linux/arm64`) pour compatibilité avec les nœuds AKS ARM64, sans modification de l'API.
+
+### Corrigé
+- Publication multi-architecture (`linux/amd64`, `linux/arm64`) dans `.github/workflows/ci.yml` (via QEMU + Docker Buildx, `provenance: false`) et optimisation de l'étape de build dans `Dockerfile` (`--platform=$BUILDPLATFORM`).
+
 ## [1.0.1] - 2026-12-11
 
 > **Justification SemVer (`1.0.1` — PATCH)** : correctif de sécurité uniquement, sans ajout de fonctionnalité ni changement cassant sur l'API.
