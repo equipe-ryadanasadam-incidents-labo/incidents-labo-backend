@@ -8,6 +8,7 @@ COPY src src
 RUN ./mvnw clean package -DskipTests -B
 
 FROM eclipse-temurin:25-jre-alpine
+RUN apk upgrade --no-cache
 WORKDIR /app
 RUN addgroup -S app && adduser -S app -G app
 COPY --from=build /app/target/*.jar app.jar
