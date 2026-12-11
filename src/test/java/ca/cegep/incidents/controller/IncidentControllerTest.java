@@ -6,13 +6,17 @@ import ca.cegep.incidents.model.Incident;
 import ca.cegep.incidents.model.Priorite;
 import ca.cegep.incidents.model.Statut;
 import ca.cegep.incidents.service.IncidentService;
+import ca.cegep.incidents.service.IncidentRechercheService;
 import ca.cegep.incidents.model.ChangementStatut;
+
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import java.util.List;
+
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
@@ -36,11 +40,14 @@ class IncidentControllerTest {
     @Mock
     private IncidentService service;
 
+    @Mock
+    private IncidentRechercheService rechercheService;
+
     private MockMvc mockMvc;
 
     @BeforeEach
     void preparer() {
-        mockMvc = MockMvcBuilders.standaloneSetup(new IncidentController(service))
+        mockMvc = MockMvcBuilders.standaloneSetup(new IncidentController(service, rechercheService))
                 .setControllerAdvice(new GestionnaireErreurs())
                 .build();
     }
