@@ -3,6 +3,14 @@
 Toutes les modifications notables de `incidents-labo-backend` sont documentées dans ce fichier.
 Ce projet suit le format [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/) et le versionnage sémantique [SemVer](https://semver.org/).
 
+## [1.0.1] - 2026-12-11
+
+> **Justification SemVer (`1.0.1` — PATCH)** : correctif de sécurité uniquement, sans ajout de fonctionnalité ni changement cassant sur l'API.
+
+### Sécurité
+- Mise à jour de `spring-boot-starter-parent` de `4.1.0` vers `4.1.3` dans `pom.xml` afin de corriger les 18 vulnérabilités `CRITICAL`/`HIGH` détectées par Trivy dans `app.jar` (`spring-webmvc` `7.0.8` → `7.0.11`, `tomcat-embed-core` `11.0.22` → `11.0.27`, `com.fasterxml.jackson` `2.21.4` → `2.21.8`, `tools.jackson` `3.1.4` → `3.1.8`).
+
+
 ## [1.0.0] - 2026-12-11
 
 > **Justification SemVer (`1.0.0`)** : première version de production stabilisée, intégrant la correction des bogues hérités, le réusinage des code smells, la couverture de tests, le pipeline CI/CD complet et les premières fonctionnalités du backlog.
@@ -23,3 +31,5 @@ Ce projet suit le format [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/
 - Validation de l'existence de `posteId` contre `PosteRepository` lors de la création et de la modification d'un incident (renvoie `404 Not Found` si le poste n'existe pas).
 - Protection des incidents au statut `FERME` contre toute modification, réassignation ou changement de statut (`409 Conflict`), et validation stricte des transitions de la machine à états (`OUVERT → ASSIGNE → EN_COURS → RESOLU → FERME`).
 - Mise à jour des paquets Alpine (`apk upgrade --no-cache`) dans le `Dockerfile` pour corriger la vulnérabilité `CVE-2026-140044` (`busybox`) détectée par Trivy.
+
+
