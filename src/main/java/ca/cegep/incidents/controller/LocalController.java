@@ -2,6 +2,9 @@ package ca.cegep.incidents.controller;
 
 import ca.cegep.incidents.model.Local;
 import ca.cegep.incidents.service.LocalService;
+import ca.cegep.incidents.model.StatistiquesLocal;
+import ca.cegep.incidents.service.StatistiqueLocalService;
+    
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.*;
 
@@ -14,9 +17,11 @@ import java.util.Map;
 public class LocalController {
 
     private final LocalService service;
+    private final StatistiqueLocalService statistiqueService;
 
-    public LocalController(LocalService service) {
+    public LocalController(LocalService service, StatistiqueLocalService statistiqueService) {
         this.service = service;
+        this.statistiqueService = statistiqueService;
     }
 
     @GetMapping
@@ -29,6 +34,11 @@ public class LocalController {
         return service.trouver(id);
     }
 
+    @GetMapping ("/{id}/statistiques")
+    public StatistiquesLocal statistiques(@PathVariable Long id) {
+        return statistiqueService.calculer(id);
+    }
+    
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
     public Local creer(@RequestBody Map<String, String> corps) {

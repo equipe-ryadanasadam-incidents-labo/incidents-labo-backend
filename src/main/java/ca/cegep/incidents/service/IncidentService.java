@@ -89,6 +89,9 @@ public class IncidentService {
         }
         Statut ancienStatut = incident.getStatut();
         incident.setStatut(nouveauStatut);
+        if (nouveauStatut == Statut.RESOLU && incident.getDateResolution() == null) {
+            incident.setDateResolution(LocalDateTime.now());
+        }
         Incident sauvegarde = repository.save(incident);
         enregistrerChangement(sauvegarde.getId(), ancienStatut, nouveauStatut);
         return sauvegarde;
