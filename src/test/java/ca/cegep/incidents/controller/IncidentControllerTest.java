@@ -5,6 +5,7 @@ import ca.cegep.incidents.exception.RessourceIntrouvableException;
 import ca.cegep.incidents.model.Incident;
 import ca.cegep.incidents.model.Priorite;
 import ca.cegep.incidents.model.Statut;
+import ca.cegep.incidents.service.IncidentExportService;
 import ca.cegep.incidents.service.IncidentService;
 import ca.cegep.incidents.service.IncidentRechercheService;
 import ca.cegep.incidents.model.ChangementStatut;
@@ -31,6 +32,8 @@ import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -43,11 +46,14 @@ class IncidentControllerTest {
     @Mock
     private IncidentRechercheService rechercheService;
 
+    @Mock
+    private IncidentExportService exportService;
+
     private MockMvc mockMvc;
 
     @BeforeEach
     void preparer() {
-        mockMvc = MockMvcBuilders.standaloneSetup(new IncidentController(service, rechercheService))
+        mockMvc = MockMvcBuilders.standaloneSetup(new IncidentController(service, rechercheService, exportService))
                 .setControllerAdvice(new GestionnaireErreurs())
                 .build();
     }
@@ -154,5 +160,22 @@ class IncidentControllerTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$[0].ancienStatut").value("OUVERT"))
                 .andExpect(jsonPath("$[0].nouveauStatut").value("ASSIGNE"));
+    }
+
+    @Test
+    void exporterCsv_retourneFichierCsvAvecEntetes() throws Exception {
+        String contenuCsv = "id,description,priorite,statut,local,poste,technicienAssigne,dateSignalement,dateResolution\n";
+        when(exportService.exporterCsv(1L, Priorite.HAUTE, Statut.OUVERT, null, null, "écran"))
+                .thenReturn(contenuCsv);
+
+        mockMvc.perform(get("/api/incidents/export")
+                        .param("localId", "1")
+                        .param("priorite", "HAUTE")
+                        .param("statut", "OUVERT")
+                        .param("texteRecherche", "écran"))
+                .andExpect(status().isOk())
+                .andExpect(header().string("Content-Type", "text/csv;charset=UTF-8"))
+                .andExpect(header().string("Content-Disposition", "attachment; filename=\"incidents.csv\""))
+                .andExpect(content().string(contenuCsv));
     }
 }
