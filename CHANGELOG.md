@@ -3,6 +3,20 @@
 Toutes les modifications notables de `incidents-labo-backend` sont documentées dans ce fichier.
 Ce projet suit le format [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/) et le versionnage sémantique [SemVer](https://semver.org/).
 
+## 1.1.0
+
+> **Justification SemVer (`MINOR`)** : ajout de l'export CSV (`GET /api/incidents/export`), réusinages internes sans changement cassant et mise à jour complète de la documentation.
+
+### Ajouté
+- **Export CSV des incidents** : `IncidentExportService`, endpoint `GET /api/incidents/export` (supportant tous les filtres existants) et tests associés (`IncidentExportServiceTest`, `IncidentControllerTest`).
+- **Kubernetes & Helm** : manifestes complets (`k8s/`) et chart Helm (`helm/incidents-labo/`) déployant le backend et le frontend sur AKS avec `ConfigMap`, `Secret`, `ClusterIP` Services et `Ingress` NGINX.
+
+### Modifié
+- **Réusinage — *Long Method*** : `IncidentService.assignerTechnicien` découpée en méthodes dédiées (`verifierNomTechnicien`, `mettreEnFormeNom`, `statutApresAssignation`) ; la chaîne de `if/else` redondante sur `Statut` est remplacée par une seule condition.
+- **Réusinage — *Magic Numbers* et conditions répétées** : les règles du délai cible (multiplicateur, diviseur, plafond) sont portées par l'enum `Priorite`.
+- `System.out.println` remplacé par un logger SLF4J, sans donnée fournie par l'utilisateur dans les logs.
+- Documentation complète dans `README.md` (architecture, endpoints, bogues/smells corrigés, fonctionnalités, CI/CD et déploiement AKS/Helm).
+
 ## [1.0.2] - 2026-12-11
 
 > **Justification SemVer (`1.0.2` — PATCH)** : correctif de construction Docker multi-architecture (`linux/amd64` + `linux/arm64`) pour compatibilité avec les nœuds AKS ARM64, sans modification de l'API.
@@ -16,7 +30,6 @@ Ce projet suit le format [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/
 
 ### Sécurité
 - Mise à jour de `spring-boot-starter-parent` de `4.1.0` vers `4.1.3` dans `pom.xml` afin de corriger les 18 vulnérabilités `CRITICAL`/`HIGH` détectées par Trivy dans `app.jar` (`spring-webmvc` `7.0.8` → `7.0.11`, `tomcat-embed-core` `11.0.22` → `11.0.27`, `com.fasterxml.jackson` `2.21.4` → `2.21.8`, `tools.jackson` `3.1.4` → `3.1.8`).
-
 
 ## [1.0.0] - 2026-12-11
 
@@ -38,5 +51,3 @@ Ce projet suit le format [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/
 - Validation de l'existence de `posteId` contre `PosteRepository` lors de la création et de la modification d'un incident (renvoie `404 Not Found` si le poste n'existe pas).
 - Protection des incidents au statut `FERME` contre toute modification, réassignation ou changement de statut (`409 Conflict`), et validation stricte des transitions de la machine à états (`OUVERT → ASSIGNE → EN_COURS → RESOLU → FERME`).
 - Mise à jour des paquets Alpine (`apk upgrade --no-cache`) dans le `Dockerfile` pour corriger la vulnérabilité `CVE-2026-140044` (`busybox`) détectée par Trivy.
-
-

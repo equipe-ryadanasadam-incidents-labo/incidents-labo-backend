@@ -4,10 +4,14 @@ import ca.cegep.incidents.model.Incident;
 import ca.cegep.incidents.model.Priorite;
 import ca.cegep.incidents.model.Statut;
 import ca.cegep.incidents.model.ChangementStatut;
+import ca.cegep.incidents.service.IncidentExportService;
 import ca.cegep.incidents.service.IncidentService;
 import ca.cegep.incidents.service.IncidentRechercheService;
 
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
+import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.format.annotation.DateTimeFormat;
 
@@ -22,10 +26,15 @@ public class IncidentController {
 
     private final IncidentService service;
     private final IncidentRechercheService rechercheService;
+    private final IncidentExportService exportService;
 
-    public IncidentController(IncidentService service, IncidentRechercheService rechercheService) {
+    public IncidentController(
+            IncidentService service,
+            IncidentRechercheService rechercheService,
+            IncidentExportService exportService) {
         this.service = service;
         this.rechercheService = rechercheService;
+        this.exportService = exportService;
     }
 
     @GetMapping
@@ -38,6 +47,22 @@ public class IncidentController {
             @RequestParam(required = false) String texteRecherche) {
         return rechercheService.rechercher(localId, priorite, statut, dateSignalementDebut, dateSignalementFin,
                 texteRecherche);
+    }
+
+    @GetMapping(value = "/export", produces = "text/csv; charset=UTF-8")
+    public ResponseEntity<String> exporterCsv(
+            @RequestParam(required = false) Long localId,
+            @RequestParam(required = false) Priorite priorite,
+            @RequestParam(required = false) Statut statut,
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate dateSignalementDebut,
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate dateSignalementFin,
+            @RequestParam(required = false) String texteRecherche) {
+        String csv = exportService.exporterCsv(
+                localId, priorite, statut, dateSignalementDebut, dateSignalementFin, texteRecherche);
+        return ResponseEntity.ok()
+                .header(HttpHeaders.CONTENT_DISPOSITION, "attachment; filename=\"incidents.csv\"")
+                .contentType(MediaType.parseMediaType("text/csv; charset=UTF-8"))
+                .body(csv);
     }
 
     @GetMapping("/{id}")

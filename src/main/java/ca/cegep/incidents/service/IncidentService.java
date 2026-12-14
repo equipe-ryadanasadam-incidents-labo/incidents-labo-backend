@@ -10,6 +10,8 @@ import ca.cegep.incidents.repository.IncidentRepository;
 import ca.cegep.incidents.repository.PosteRepository;
 
 import org.springframework.stereotype.Service;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 import java.time.LocalDateTime;
 import java.util.List;
@@ -21,6 +23,7 @@ public class IncidentService {
     private final IncidentRepository repository;
     private final PosteRepository posteRepository;
     private final HistoriqueStatutRepository historiqueRepository;
+    private static final Logger LOGGER = LoggerFactory.getLogger(IncidentService.class);
 
     public IncidentService(IncidentRepository repository,
             PosteRepository posteRepository,
@@ -97,85 +100,42 @@ public class IncidentService {
         return sauvegarde;
     }
 
-    /**
-     * Assigne un technicien à un incident et met à jour son statut.
-     * Code smell volontaire (semaine 6) : Long Method — cette méthode mélange
-     * validation,
-     * mise en forme du nom, journalisation et transition de statut, au lieu de
-     * déléguer
-     * chacune de ces responsabilités à une méthode dédiée.
-     */
+    /** Assigne un technicien à un incident et met à jour son statut. */
     public Incident assignerTechnicien(Long id, String technicien) {
         Incident incident = trouver(id);
         verifierNonFerme(incident);
+        verifierNomTechnicien(technicien);
         Statut ancienStatut = incident.getStatut();
-        if (technicien == null || technicien.isBlank()) {
-            throw new IllegalArgumentException("Le nom du technicien est obligatoire");
-        }
 
-        String nomNettoye = technicien.trim();
-        StringBuilder nomMisEnForme = new StringBuilder();
-        for (int i = 0; i < nomNettoye.length(); i++) {
-            char caractere = nomNettoye.charAt(i);
-            if (i == 0) {
-                nomMisEnForme.append(Character.toUpperCase(caractere));
-            } else {
-                nomMisEnForme.append(Character.toLowerCase(caractere));
-            }
-        }
-
-        incident.setTechnicienAssigne(nomMisEnForme.toString());
-
-        if (incident.getStatut() == Statut.OUVERT) {
-            incident.setStatut(Statut.ASSIGNE);
-        } else if (incident.getStatut() == Statut.ASSIGNE) {
-            incident.setStatut(Statut.ASSIGNE);
-        } else if (incident.getStatut() == Statut.EN_COURS) {
-            incident.setStatut(Statut.EN_COURS);
-        } else {
-            incident.setStatut(Statut.ASSIGNE);
-        }
-
-        System.out.println("Technicien " + incident.getTechnicienAssigne()
-                + " assigné à l'incident #" + incident.getId());
+        incident.setTechnicienAssigne(mettreEnFormeNom(technicien));
+        incident.setStatut(statutApresAssignation(ancienStatut));
+        LOGGER.info("Technicien assigné à l'incident #{}", incident.getId());
 
         Incident sauvegarde = repository.save(incident);
         enregistrerChangement(sauvegarde.getId(), ancienStatut, sauvegarde.getStatut());
         return sauvegarde;
     }
 
-    /**
-     * Calcule le délai cible de résolution (en heures) selon la priorité, plafonné.
-     * Deux smells volontaires (semaine 6) : nombres magiques (plafonds/facteurs
-     * codés en dur)
-     * et chaîne de conditions répétée sur une String (la même structure « facteur ×
-     * heures,
-     * plafonné » est répétée 3 fois). À réusiner avec des constantes nommées et un
-     * enum Priorite
-     * (voir aussi le smell Primitive Obsession documenté sur
-     * {@link ca.cegep.incidents.model.Incident}).
-     */
-    public int calculerDelaiCibleHeures(Priorite priorite, int heuresEcoulees) {
-        int delai = 0;
-        if (heuresEcoulees > 0) {
-            if (priorite == Priorite.HAUTE) {
-                delai = heuresEcoulees * 2;
-                if (delai > 4) {
-                    delai = 4;
-                }
-            } else if (priorite == Priorite.MOYENNE) {
-                delai = heuresEcoulees * 1;
-                if (delai > 24) {
-                    delai = 24;
-                }
-            } else {
-                delai = heuresEcoulees / 2;
-                if (delai > 72) {
-                    delai = 72;
-                }
-            }
+    private void verifierNomTechnicien(String technicien) {
+        if (technicien == null || technicien.isBlank()) {
+            throw new IllegalArgumentException("Le nom du technicien est obligatoire");
         }
-        return delai;
+    }
+
+    // "  jEAN " devient "Jean" : première lettre en majuscule, le reste en minuscules.
+    private String mettreEnFormeNom(String technicien) {
+        String nom = technicien.trim();
+        return nom.substring(0, 1).toUpperCase() + nom.substring(1).toLowerCase();
+    }
+
+    // Un incident en cours reste en cours ; dans tous les autres cas, il devient assigné.
+    private Statut statutApresAssignation(Statut statutActuel) {
+        return statutActuel == Statut.EN_COURS ? Statut.EN_COURS : Statut.ASSIGNE;
+    }
+        
+    /** Délai cible de résolution (en heures) : la règle est portée par chaque priorité. */
+    public int calculerDelaiCibleHeures(Priorite priorite, int heuresEcoulees) {
+        return priorite.calculerDelaiCibleHeures(heuresEcoulees);
     }
 
     public List<ChangementStatut> historique(Long id) {

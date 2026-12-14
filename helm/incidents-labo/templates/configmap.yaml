@@ -1,0 +1,8 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: incidents-labo-config
+data:
+  SPRING_APPLICATION_NAME: {{ .Values.backend.config.springAppName | quote }}
+  SERVER_PORT: {{ .Values.backend.config.serverPort | quote }}
+  LOGGING_LEVEL_CA_CEGEP: {{ .Values.backend.config.logLevel | quote }}
