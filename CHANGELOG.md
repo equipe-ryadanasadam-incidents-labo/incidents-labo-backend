@@ -3,7 +3,7 @@
 Toutes les modifications notables de `incidents-labo-backend` sont documentées dans ce fichier.
 Ce projet suit le format [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/) et le versionnage sémantique [SemVer](https://semver.org/).
 
-## [Non publié]
+## 1.1.0
 
 > **Justification SemVer (`MINOR`)** : ajout de l'export CSV (`GET /api/incidents/export`), réusinages internes sans changement cassant et mise à jour complète de la documentation.
 
