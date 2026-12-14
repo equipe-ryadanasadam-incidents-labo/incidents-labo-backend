@@ -3,6 +3,14 @@
 Toutes les modifications notables de `incidents-labo-backend` sont documentées dans ce fichier.
 Ce projet suit le format [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/) et le versionnage sémantique [SemVer](https://semver.org/).
 
+## [Non publié]
+
+### Modifié
+- **Réusinage — *Long Method*** : `IncidentService.assignerTechnicien` découpée en méthodes dédiées (validation du nom, mise en forme du nom, statut après assignation) ; la chaîne de `if/else` redondante sur `Statut` est remplacée par une seule condition.
+- **Réusinage — *Magic Numbers* et conditions répétées** : les règles du délai cible (multiplicateur, diviseur, plafond) sont portées par l'enum `Priorite`.
+- `System.out.println` remplacé par un logger SLF4J, sans donnée fournie par l'utilisateur dans les logs.
+
+
 ## [1.0.2] - 2026-12-11
 
 > **Justification SemVer (`1.0.2` — PATCH)** : correctif de construction Docker multi-architecture (`linux/amd64` + `linux/arm64`) pour compatibilité avec les nœuds AKS ARM64, sans modification de l'API.
@@ -38,5 +46,3 @@ Ce projet suit le format [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/
 - Validation de l'existence de `posteId` contre `PosteRepository` lors de la création et de la modification d'un incident (renvoie `404 Not Found` si le poste n'existe pas).
 - Protection des incidents au statut `FERME` contre toute modification, réassignation ou changement de statut (`409 Conflict`), et validation stricte des transitions de la machine à états (`OUVERT → ASSIGNE → EN_COURS → RESOLU → FERME`).
 - Mise à jour des paquets Alpine (`apk upgrade --no-cache`) dans le `Dockerfile` pour corriger la vulnérabilité `CVE-2026-140044` (`busybox`) détectée par Trivy.
-
-
