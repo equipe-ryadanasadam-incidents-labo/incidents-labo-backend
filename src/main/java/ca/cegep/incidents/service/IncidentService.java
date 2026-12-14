@@ -109,7 +109,7 @@ public class IncidentService {
 
         incident.setTechnicienAssigne(mettreEnFormeNom(technicien));
         incident.setStatut(statutApresAssignation(ancienStatut));
-        LOGGER.info("Technicien {} assigné à l'incident #{}", incident.getTechnicienAssigne(), incident.getId());
+        LOGGER.info("Technicien assigné à l'incident #{}", incident.getId());
 
         Incident sauvegarde = repository.save(incident);
         enregistrerChangement(sauvegarde.getId(), ancienStatut, sauvegarde.getStatut());
